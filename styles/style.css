@@ -76,7 +76,7 @@ div.icons-container {
 	animation-duration: 2s;
 }
 
-div.icon-container {
+.icon-container {
 	width: 27%;
 
 	display: flex;
@@ -88,7 +88,7 @@ div.icon-container {
 	border-radius: 10%;
 }
 
-.icon-container:hover {
+.icon-container:hover, .icon-container:focus-visible {
 	background-color: #FFFFFF;
 }
 
@@ -98,7 +98,7 @@ div.icon-container {
 	fill: #FFFFFF;
 }
 
-.icon:hover {
+.icon:hover, .icon-container:focus-visible .icon {
 	fill: #000000;
 }
 
@@ -134,29 +134,67 @@ button.default-btn {
 }
 
 #about {
-	width: 50vmax;
-	height: 45vmin;
-	min-height: 350px;
+	font-size: clamp(17px, 2.1vmin, 22px);
+	width: min(92vw, 45em);
+	max-height: calc(100vh - 32px);
 
 	display: none;
 	opacity: 0;
 }
 
 .about-text {
-	width: 99.5%;
-	height: 100%;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 0;
+	padding: clamp(20px, 5vmin, 48px);
 
-	font-family: "Ubuntu";
-	font-size: 3vmin;
-	text-align: justify;
+	font-family: "Ubuntu", sans-serif;
+	font-size: inherit;
+	line-height: 1.65;
+	color: #E0E0E0;
 
-	overflow-y: scroll;
-	overflow: -moz-scrollbars-none;
-	-ms-overflow-style: none;
+	overflow-y: auto;
 
-	border-style: solid;
-	border-color: #FFFFFF;
-	border-width: 1px;
+	border: 1px solid #FFFFFF;
+}
+
+.about-text::-webkit-scrollbar {
+	width: 6px;
+}
+
+.about-name {
+	margin: 0;
+
+	color: #FFFFFF;
+	font-size: clamp(28px, 5vmin, 54px);
+	font-weight: normal;
+	line-height: 1.2;
+}
+
+.about-role {
+	margin: 6px 0 0;
+}
+
+.about-section {
+	display: grid;
+	grid-template-columns: 6.5em 1fr;
+	column-gap: 24px;
+
+	margin-top: 1.4em;
+	padding-top: 1.4em;
+	border-top: 1px solid #333333;
+}
+
+.about-section h2 {
+	margin: 0;
+
+	color: #FFFFFF;
+	font-size: inherit;
+	font-weight: normal;
+}
+
+.about-section p {
+	margin: 0;
 }
 
 ::-webkit-scrollbar {
@@ -180,6 +218,8 @@ button.default-btn {
 
 #home.inactive {
 	pointer-events: none;
+	visibility: hidden;
+	transition: visibility 0s 1s;
 
 	animation-name: fadeOut;
 	opacity: 0;
@@ -197,7 +237,7 @@ button.default-btn {
 	animation-iteration-count: 1;
 	animation-fill-mode: forwards;
 
-	display: block;
+	display: flex;
 }
 
 #about.inactive {
@@ -348,7 +388,7 @@ button.default-btn {
 	border:0px solid white;
 
 	background-color: black;
-	box-shadow: inset 0 0 0 1px #222222;
+	box-shadow: inset 0 0 0 1px #333333;
 	width: calc(100% / 10);
 	padding-top: calc(100% / 10);
 }
@@ -434,7 +474,7 @@ button.default-btn {
 	}
 }
 
-@media (orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
+@media (orientation: portrait) and (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
 	button.default-btn {
 		min-height: 44px;
 		font-size: 18px;
@@ -486,13 +526,9 @@ button.default-btn {
 	#tetris-home-btn { grid-area: home; }
 }
 
-@media (orientation: portrait) and (max-width: 900px) {
-	#about {
-		width: 92vw;
-	}
-
+@media (orientation: portrait) and (max-width: 700px) {
 	.about-text {
-		font-size: 4vmin;
+		font-size: 16px;
 	}
 
 	#tetris {
@@ -527,12 +563,6 @@ button.default-btn {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-	#about {
-		width: 92vw;
-		height: calc(100vh - 120px);
-		min-height: 0;
-	}
-
 	.about-text {
 		font-size: 16px;
 	}
@@ -565,7 +595,7 @@ button.default-btn {
 }
 
 @supports (height: 100dvh) {
-	@media (orientation: portrait) and (max-width: 900px) {
+	@media (orientation: portrait) and (max-width: 700px) {
 		#tetris {
 			--height: 100dvh;
 			--key: clamp(60px, 12dvh, 104px);
@@ -576,5 +606,87 @@ button.default-btn {
 		#tetris {
 			--height: 100dvh;
 		}
+	}
+}
+
+@media (max-width: 600px) {
+	.about-section {
+		grid-template-columns: 1fr;
+		row-gap: 4px;
+
+		margin-top: 18px;
+		padding-top: 18px;
+	}
+}
+
+@supports (height: 100dvh) {
+	#about {
+		max-height: calc(100dvh - 32px);
+	}
+}
+
+@media (orientation: portrait) and (min-width: 701px) {
+	#about {
+		font-size: clamp(18px, 2.3vmin, 24px);
+	}
+}
+
+@media (min-width: 701px) and (min-height: 501px) {
+	button.default-btn {
+		min-height: 44px;
+	}
+
+	#tetris {
+		--board: min(42vw, (100vh - 110px) / 2, 560px);
+
+		width: calc(2 * var(--board) + 6vw);
+		max-width: 94vw;
+		height: auto;
+		min-height: 0;
+	}
+
+	#tetris.active {
+		gap: 16px;
+	}
+
+	#tetris-board {
+		box-sizing: border-box;
+		width: var(--board);
+	}
+
+	#tetris-meta {
+		width: max(var(--board), 260px);
+	}
+
+	#tetris-score {
+		font-size: clamp(18px, var(--board) * 0.085, 40px);
+		line-height: 1.3;
+	}
+
+	#tetris-controls {
+		--key: clamp(60px, var(--board) * 0.25, 120px);
+
+		grid-template-rows: auto var(--key) var(--key);
+	}
+
+	#tetris-actions .default-btn {
+		font-size: clamp(14px, var(--board) * 0.048, 22px);
+	}
+
+	.tetris-key {
+		font-size: clamp(32px, var(--board) * 0.1, 48px);
+	}
+
+	#drop-key {
+		font-size: clamp(18px, var(--board) * 0.055, 26px);
+	}
+
+	.key-letter {
+		font-size: clamp(12px, var(--board) * 0.036, 16px);
+		opacity: 0.8;
+	}
+
+	#tetris-message {
+		font-size: clamp(18px, var(--board) * 0.085, 40px);
 	}
 }

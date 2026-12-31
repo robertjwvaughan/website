@@ -1,4 +1,5 @@
 const HOME_PATH = new URL(".", window.location.href).pathname;
+const ABOUT_PATH = HOME_PATH + "about";
 const TETRIS_PATH = HOME_PATH + "tetris";
 
 const homePage = document.getElementById("home");
@@ -12,6 +13,7 @@ function showHome() {
 }
 
 function showAbout() {
+	tetrisPage.close();
 	homePage.classList.add("inactive");
 	aboutPage.classList.add("active");
 }
@@ -45,33 +47,37 @@ function showPageForAddress() {
 	if (pathWithoutTrailingSlash === TETRIS_PATH) {
 		showTetris();
 	}
+	else if (pathWithoutTrailingSlash === ABOUT_PATH) {
+		showAbout();
+	}
 	else {
 		showHome();
 	}
 }
 
-function openTetrisFromDirectLink() {
+function openPageFromDirectLink() {
 	const requestedPage = new URLSearchParams(window.location.search).get("page");
 
 	if (requestedPage === "tetris") {
 		replaceAddress(TETRIS_PATH);
 		showTetris();
 	}
-}
 
-function newWindow(address) {
-	const openedWindow = window.open(address, "_blank");
-
-	if (openedWindow) {
-		openedWindow.focus();
-	}
-	else {
-		window.location = address;
+	if (requestedPage === "about") {
+		replaceAddress(ABOUT_PATH);
+		showAbout();
 	}
 }
 
-document.getElementById("about-btn").addEventListener("click", showAbout);
-document.getElementById("home-btn").addEventListener("click", showHome);
+document.getElementById("about-btn").addEventListener("click", () => {
+	addAddress(ABOUT_PATH);
+	showAbout();
+});
+
+document.getElementById("home-btn").addEventListener("click", () => {
+	addAddress(HOME_PATH);
+	showHome();
+});
 
 document.getElementById("tetris-btn").addEventListener("click", () => {
 	addAddress(TETRIS_PATH);
@@ -85,4 +91,4 @@ document.getElementById("tetris-home-btn").addEventListener("click", () => {
 
 window.addEventListener("popstate", showPageForAddress);
 
-openTetrisFromDirectLink();
+openPageFromDirectLink();
