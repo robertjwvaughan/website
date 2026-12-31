@@ -17,6 +17,19 @@ const TETRIS_ACTIONS = {
 	"spacebar": { run: game => game.drop() }
 };
 
+// Other keyboard keys that do the same thing
+const KEY_NAMES = {
+	" ": "spacebar",
+	"arrowleft": "a",
+	"arrowright": "d",
+	"arrowdown": "s",
+	"arrowup": "w"
+};
+
+// The site's own folder, so addresses also work when it isn't at the domain root
+const HOMEPATH = new URL(".", window.location.href).pathname;
+const TETRISPATH = HOMEPATH + "tetris";
+
 let tetris = null;
 let tetrisTimer = null;
 let tetrisPaused = false;
@@ -26,9 +39,6 @@ let tetrisClearing = false;
 const CLEARTIME = 450;
 
 window.onload = () => {
-	const keys = ['a', 'w', 'd', 's'];
-	const space = 'spacebar';
-
 	document.getElementById("about-btn")
 		.addEventListener("click", _ => {
 			document.getElementById("about").classList.toggle("active");
@@ -44,6 +54,7 @@ window.onload = () => {
 		.addEventListener("click", e => {
 			pauseTetris(true);
 			goHome(e);
+			setAddress(HOMEPATH);
 		});
 
 	document.getElementById("tetris-pause-btn")
@@ -54,6 +65,18 @@ window.onload = () => {
 
 	document.getElementById("tetris-message-btn")
 		.addEventListener("click", _ => tetris.over ? restartTetris() : pauseTetris(false));
+
+	// The browser's back and forward buttons
+	window.addEventListener("popstate", _ => {
+		if (window.location.pathname.replace(/\/$/, "") == TETRISPATH) {
+			showTetrisPage();
+		}
+		else if (tetrisIsOpen()) {
+			pauseTetris(true);
+			document.getElementById("tetris").classList.remove("active");
+			document.getElementById("home").classList.remove("inactive");
+		}
+	});
 
 	// Pause when the player switches tab or app
 	document.addEventListener("visibilitychange", _ => {
@@ -66,55 +89,56 @@ window.onload = () => {
 
 	document.getElementById("tetris-btn")
 		.addEventListener("click", _ => {
-			document.getElementById("tetris").classList.add("active");
-			document.getElementById("home").classList.add("inactive");
-			document.getElementById("tetris-btn").blur();
-
-			openTetris();
+			setAddress(TETRISPATH);
+			showTetrisPage();
 		});
 
 	window.addEventListener("keydown", function(e) {
-		if (tetrisIsOpen() && !e.ctrlKey && !e.metaKey && !e.altKey) {
-			const key = e.key == " " ? space : e.key.toLowerCase();
+		const key = readKey(e);
 
-			// Stops space from also pressing a focused button
-			if (key == space) {
-				e.preventDefault();
-			}
-
-			if (key == "p" && !e.repeat) {
-				pauseTetris(!tetrisPaused);
-			}
-
-			if (key == "r" && !e.repeat) {
-				restartTetris();
-			}
-
-			if (TETRIS_ACTIONS[key] && (!e.repeat || TETRIS_ACTIONS[key].repeat)) {
-				playTetris(key);
-			}
+		if (TETRIS_ACTIONS[key]) {
+			changeKeyColor(key, WHITE, BLACK);
 		}
 
-		if (keys.includes(e.key.toLowerCase())) {
-			changeKeyColor(e.key.toLowerCase(), WHITE, BLACK);
+		if (!tetrisIsOpen() || e.ctrlKey || e.metaKey || e.altKey) {
+			return;
 		}
-		else if (e.key == " ") {
-			changeKeyColor(space, WHITE, BLACK);
+
+		// Stops space pressing a focused button and the arrows scrolling
+		if (TETRIS_ACTIONS[key]) {
+			e.preventDefault();
+		}
+
+		if (key == "p" && !e.repeat) {
+			pauseTetris(!tetrisPaused);
+		}
+
+		if (key == "r" && !e.repeat) {
+			restartTetris();
+		}
+
+		if (TETRIS_ACTIONS[key] && (!e.repeat || TETRIS_ACTIONS[key].repeat)) {
+			playTetris(key);
 		}
 	});
 
 	window.addEventListener("keyup", function(e){
-		if (tetrisIsOpen() && e.key == " ") {
-			e.preventDefault();
-		}
+		const key = readKey(e);
 
-		if (keys.includes(e.key.toLowerCase())) {
-			changeKeyColor(e.key.toLowerCase(), BLACK, WHITE);
-		}
-		else if (e.key == " ") {
-			changeKeyColor(space, BLACK, WHITE);
+		if (TETRIS_ACTIONS[key]) {
+			changeKeyColor(key, BLACK, WHITE);
+
+			if (tetrisIsOpen()) {
+				e.preventDefault();
+			}
 		}
 	});
+
+	// Sent here by tetris/index.html
+	if (new URLSearchParams(window.location.search).get("page") == "tetris") {
+		setAddress(TETRISPATH, true);
+		showTetrisPage();
+	}
 }
 
 function renderTetrisBoard() {
@@ -131,8 +155,38 @@ function renderTetrisBoard() {
 	}
 }
 
+// The name of the pressed key, as used in TETRIS_ACTIONS
+function readKey(event) {
+	const key = event.key.toLowerCase();
+	return KEY_NAMES[key] || key;
+}
+
 function tetrisIsOpen() {
 	return document.getElementById("tetris").classList.contains("active");
+}
+
+function showTetrisPage() {
+	document.getElementById("about").classList.remove("active");
+	document.getElementById("home").classList.add("inactive");
+	document.getElementById("tetris").classList.add("active");
+	document.getElementById("tetris-btn").blur();
+
+	openTetris();
+}
+
+// Changes the address bar without reloading the page
+function setAddress(path, replace = false) {
+	// Browsers don't allow this when the file is opened directly from disk
+	if (window.location.protocol == "file:") {
+		return;
+	}
+
+	if (replace) {
+		history.replaceState(null, "", path);
+	}
+	else {
+		history.pushState(null, "", path);
+	}
 }
 
 function openTetris() {

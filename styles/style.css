@@ -282,7 +282,7 @@ button.default-btn {
 }
 
 #tetris-meta {
-	width: 35%;
+	width: 45%;
 
 	display: flex;
 	flex-direction: column;
@@ -298,22 +298,25 @@ button.default-btn {
 }
 
 #tetris-controls {
-	display: flex;
-	flex-direction: column;
-	align-content: center;
-	justify-content: flex-end;
+	display: grid;
+	grid-template-columns: 1fr 1fr 2fr;
+	grid-template-rows: auto 72px 72px;
+	grid-template-areas:
+		"actions actions actions"
+		"a d w"
+		"s s space";
+	gap: 8px;
 }
 
+#w-key { grid-area: w; }
+#a-key { grid-area: a; }
+#s-key { grid-area: s; }
+#d-key { grid-area: d; }
+#spacebar-key { grid-area: space; }
+
+/*The rows only group the keys in the HTML. The grid places them.*/
 .control-row {
-	display: flex;
-	flex-direction: row;
-	justify-content: center;
-}
-
-.middle-row {
-	display: flex;
-	flex-direction: row;
-	justify-content: space-between;
+	display: contents;
 }
 
 .tetris-key {
@@ -322,25 +325,32 @@ button.default-btn {
 	user-select: none;
 	-webkit-user-select: none;
 
-	width: 30%;
+	position: relative;
+	margin: 0;
+	padding: 0;
 
-	padding-top: 7.5%;
-	padding-bottom: 7.5%;
-
-	border-radius: 10%;
+	border: 1px solid #FFFFFF;
+	border-radius: 14px;
 
 	background-color: #000000;
-	border-color: #FFFFFF;
 	color: #FFFFFF;
+	font-family: "Ubuntu", sans-serif;
+	font-size: 32px;
 	text-align: center;
 }
 
 #spacebar-key {
-	width: 95%;
+	font-size: 18px;
+}
 
-	margin-top: 15%;
+/*Shows which keyboard key does the same thing*/
+.key-letter {
+	position: absolute;
+	top: 6px;
+	left: 9px;
 
-	border-radius: 0;
+	font-size: 11px;
+	opacity: 0.6;
 }
 
 #tetris-svg {
@@ -412,9 +422,10 @@ button.default-btn {
 }
 
 #tetris-actions {
+	grid-area: actions;
+
 	display: flex;
-	gap: 6px;
-	margin-bottom: 15%;
+	gap: 8px;
 }
 
 #tetris-actions .default-btn {
@@ -426,10 +437,6 @@ button.default-btn {
 
 #tetris-pause-btn:disabled {
 	opacity: 0.4;
-}
-
-.key-icon {
-	display: none;
 }
 
 /*Touch screens keep the hover style after a tap, so switch it off there*/
@@ -462,31 +469,12 @@ button.default-btn {
 		max-width: none;
 	}
 
-	#tetris-frame, #tetris-meta, #tetris-controls, #tetris-actions, .control-row, #tetris .btn-container {
+	#tetris-frame, #tetris-meta, #tetris-controls, #tetris-actions, #tetris .btn-container {
 		display: contents;
 	}
 
 	.key-letter, .key-hint {
 		display: none;
-	}
-
-	.key-icon {
-		display: inline;
-	}
-
-	.tetris-key, #spacebar-key {
-		width: auto;
-		margin: 0;
-		padding: 0;
-
-		border: 1px solid #FFFFFF;
-		border-radius: 14px;
-		font-family: "Ubuntu", sans-serif;
-		font-size: 32px;
-	}
-
-	#spacebar-key {
-		font-size: 18px;
 	}
 
 	#tetris-actions .default-btn, #tetris .btn-container .default-btn {
@@ -516,11 +504,6 @@ button.default-btn {
 	#tetris-pause-btn { grid-area: pause; }
 	#tetris-reset-btn { grid-area: reset; }
 	#tetris-home-btn { grid-area: home; }
-	#w-key { grid-area: w; }
-	#a-key { grid-area: a; }
-	#s-key { grid-area: s; }
-	#d-key { grid-area: d; }
-	#spacebar-key { grid-area: space; }
 }
 
 /*Upright: score and buttons beside the board, keys below*/
