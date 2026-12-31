@@ -2,11 +2,13 @@
 <html>
 <head>
 	<title>Robert Vaughan</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
 
 	<link rel="icon" href="misc/cropped-sp.ico">
 	<link rel="stylesheet" type="text/css" href="http://fonts.googleapis.com/css?family=Ubuntu">
 	<link rel="stylesheet" href="styles/style.css">
 
+	<script src="js/tetris.js"></script>
 	<script src="js/main.js"></script>
 </head>
 <body>
@@ -56,27 +58,41 @@
 		<div id="tetris-frame">
 			<div class="tetris-column" id="tetris-board">
 				<div id="tetris-svg"></div>
+				<div id="tetris-message" hidden>
+					<p id="tetris-message-text"></p>
+					<button class="default-btn" id="tetris-message-btn"></button>
+				</div>
 			</div>
 			<div class="tetris-column" id="tetris-meta">
 				<div id="tetris-score">
-					
+					<div>Score: <span id="tetris-points">0</span></div>
+					<div>Multi: <span id="tetris-multiplier">1.25</span></div>
+					<div>Lines: <span id="tetris-lines">0</span></div>
+					<div>Level: <span id="tetris-level">1</span></div>
 				</div>
 				<div id="tetris-controls">
+					<div id="tetris-actions">
+						<button class="default-btn" id="tetris-pause-btn"><span id="tetris-pause-text">Pause</span><span class="key-hint"> (P)</span></button>
+						<button class="default-btn" id="tetris-reset-btn">Reset<span class="key-hint"> (R)</span></button>
+					</div>
 					<div class="control-row">
-						<button class="tetris-key" id="w-key">W</button>
+						<button class="tetris-key" id="w-key" aria-label="Rotate"><span class="key-letter">W</span><span class="key-icon">&#8635;</span></button>
 					</div>
 					<div class="control-row middle-row">
-						<button class="tetris-key" id="a-key">A</button>
-						<button class="tetris-key" id="d-key">D</button>
+						<button class="tetris-key" id="a-key" aria-label="Move left"><span class="key-letter">A</span><span class="key-icon">&#8592;</span></button>
+						<button class="tetris-key" id="d-key" aria-label="Move right"><span class="key-letter">D</span><span class="key-icon">&#8594;</span></button>
 					</div>
 					<div class="control-row">
-						<button class="tetris-key" id="s-key">S</button>
+						<button class="tetris-key" id="s-key" aria-label="Move down"><span class="key-letter">S</span><span class="key-icon">&#8595;</span></button>
 					</div>
 					<div class="control-row">
-						<button class="tetris-key" id="spacebar-key">SPACE</button>
+						<button class="tetris-key" id="spacebar-key" aria-label="Drop"><span class="key-letter">SPACE</span><span class="key-icon">DROP</span></button>
 					</div>
 				</div>
 			</div>
+		</div>
+		<div class="btn-container">
+			<button class="default-btn" id="tetris-home-btn">Home</button>
 		</div>
 	</div>
 	<!-- Start of HubSpot Embed Code -->

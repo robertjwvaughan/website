@@ -189,6 +189,8 @@ button.default-btn {
 }
 
 #home.inactive {
+	pointer-events: none;
+
 	animation-name: fadeOut;
 	opacity: 0;
 
@@ -269,7 +271,10 @@ button.default-btn {
 }
 
 #tetris-board {
-	width: 45%;
+	/*The board is twice as tall as it is wide, so this keeps it on screen*/
+	width: min(45%, 40vmin);
+	align-self: flex-start;
+	position: relative;
 
 	border-style: solid;
 	border-color: #FFFFFF;
@@ -281,9 +286,15 @@ button.default-btn {
 
 	display: flex;
 	flex-direction: column;
+	justify-content: space-between;
 
 	border-color: #000000;
 	border-width: 1px;
+}
+
+#tetris-score {
+	font-family: "Ubuntu";
+	font-size: 3vmin;
 }
 
 #tetris-controls {
@@ -306,6 +317,11 @@ button.default-btn {
 }
 
 .tetris-key {
+	/*Stops double tap zoom and text selection on phones*/
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+
 	width: 30%;
 
 	padding-top: 7.5%;
@@ -336,7 +352,260 @@ button.default-btn {
 	margin: 0;
 	border:0px solid white;
 
-	background-color: red;
+	background-color: black;
+	box-shadow: inset 0 0 0 1px #222222;
 	width: calc(100% / 10);
 	padding-top: calc(100% / 10);
+}
+
+.tetris-cell.filled {
+	background-color: #FFFFFF;
+}
+
+/*Cleared lines shrink away from the middle outwards. Keep the total time
+  (duration plus longest delay) under CLEARTIME in main.js*/
+.tetris-cell.clearing {
+	animation: clearCell 0.28s ease-in both;
+}
+
+.tetris-cell.clearing:nth-child(10n + 4), .tetris-cell.clearing:nth-child(10n + 7) { animation-delay: 0.04s; }
+.tetris-cell.clearing:nth-child(10n + 3), .tetris-cell.clearing:nth-child(10n + 8) { animation-delay: 0.08s; }
+.tetris-cell.clearing:nth-child(10n + 2), .tetris-cell.clearing:nth-child(10n + 9) { animation-delay: 0.12s; }
+.tetris-cell.clearing:nth-child(10n + 1), .tetris-cell.clearing:nth-child(10n + 10) { animation-delay: 0.16s; }
+
+@keyframes clearCell {
+	to {
+		opacity: 0;
+		transform: scale(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tetris-cell.clearing {
+		animation-name: fadeOut;
+	}
+}
+
+#tetris-message {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+
+	background-color: rgba(0, 0, 0, 0.8);
+	font-family: "Ubuntu";
+	font-size: 3vmin;
+}
+
+#tetris-message[hidden] {
+	display: none;
+}
+
+#tetris-message .default-btn {
+	width: 80%;
+}
+
+#tetris-actions {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 15%;
+}
+
+#tetris-actions .default-btn {
+	min-height: 36px;
+	margin: 0;
+	padding: 0;
+	font-size: 14px;
+}
+
+#tetris-pause-btn:disabled {
+	opacity: 0.4;
+}
+
+.key-icon {
+	display: none;
+}
+
+/*Touch screens keep the hover style after a tap, so switch it off there*/
+@media (hover: none) {
+	.default-btn:hover {
+		background-color: black;
+		color: white;
+	}
+
+	.default-btn:active {
+		background-color: white;
+		color: black;
+	}
+}
+
+/*Phones: one grid holds everything, with movement under the left thumb
+  and rotate and drop under the right*/
+@media (orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
+	button.default-btn {
+		min-height: 44px;
+		font-size: 18px;
+	}
+
+	#tetris.active {
+		display: grid;
+		align-items: stretch;
+		gap: 8px;
+		box-sizing: border-box;
+		min-height: 0;
+		max-width: none;
+	}
+
+	#tetris-frame, #tetris-meta, #tetris-controls, #tetris-actions, .control-row, #tetris .btn-container {
+		display: contents;
+	}
+
+	.key-letter, .key-hint {
+		display: none;
+	}
+
+	.key-icon {
+		display: inline;
+	}
+
+	.tetris-key, #spacebar-key {
+		width: auto;
+		margin: 0;
+		padding: 0;
+
+		border: 1px solid #FFFFFF;
+		border-radius: 14px;
+		font-family: "Ubuntu", sans-serif;
+		font-size: 32px;
+	}
+
+	#spacebar-key {
+		font-size: 18px;
+	}
+
+	#tetris-actions .default-btn, #tetris .btn-container .default-btn {
+		width: auto;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		font-size: 14px;
+	}
+
+	#tetris-message {
+		font-size: 18px;
+	}
+
+	#tetris-score {
+		grid-area: score;
+		font-size: 14px;
+	}
+
+	#tetris-board {
+		grid-area: board;
+		box-sizing: border-box;
+		align-self: center;
+		justify-self: center;
+	}
+
+	#tetris-pause-btn { grid-area: pause; }
+	#tetris-reset-btn { grid-area: reset; }
+	#tetris-home-btn { grid-area: home; }
+	#w-key { grid-area: w; }
+	#a-key { grid-area: a; }
+	#s-key { grid-area: s; }
+	#d-key { grid-area: d; }
+	#spacebar-key { grid-area: space; }
+}
+
+/*Upright: score and buttons beside the board, keys below*/
+@media (orientation: portrait) and (max-width: 900px) {
+	#about {
+		width: 92vw;
+	}
+
+	.about-text {
+		font-size: 4vmin;
+	}
+
+	#tetris {
+		--height: 100vh;
+		--width: min(100vw - 16px, 520px);
+		--key: clamp(60px, 12vh, 104px);
+		--quarter: calc((var(--width) - 24px) / 4);
+
+		width: var(--width);
+		height: calc(var(--height) - 16px);
+
+		grid-template-columns: 60px calc(var(--quarter) - 68px) var(--quarter) var(--quarter) calc(var(--quarter) - 68px) 60px;
+		grid-template-rows: auto 1fr auto auto var(--key) var(--key);
+		grid-template-areas:
+			"score board board board board home"
+			"score board board board board ."
+			"score board board board board pause"
+			"score board board board board reset"
+			"a     a     d     w     w     w"
+			"s     s     s     space space space";
+	}
+
+	#tetris-score span {
+		display: block;
+		margin-bottom: 10px;
+		font-size: 16px;
+	}
+
+	#tetris-board {
+		/*As wide as the space between the side columns, or as tall as the space above the keys*/
+		width: min(var(--width) - 136px, (var(--height) - 40px - 2 * var(--key)) / 2);
+	}
+}
+
+/*Sideways: board in the middle, keys on either side*/
+@media (orientation: landscape) and (max-height: 500px) {
+	#tetris {
+		--height: 100vh;
+		--board: calc((var(--height) - 16px) / 2);
+
+		width: calc(100vw - 16px);
+		height: calc(var(--height) - 16px);
+
+		grid-template-columns: 3fr 3fr var(--board) 2fr 2fr 2fr;
+		grid-template-rows: auto 1fr 1fr;
+		grid-template-areas:
+			"score score board pause reset home"
+			"a     d     board w     w     w"
+			"s     s     board space space space";
+		column-gap: 10px;
+	}
+
+	#tetris-score {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-content: center;
+	}
+
+	#tetris-board {
+		width: calc(var(--board) - 2px);
+	}
+}
+
+/*Phone browsers' address bars change the height, which dvh follows*/
+@supports (height: 100dvh) {
+	@media (orientation: portrait) and (max-width: 900px) {
+		#tetris {
+			--height: 100dvh;
+			--key: clamp(60px, 12dvh, 104px);
+		}
+	}
+
+	@media (orientation: landscape) and (max-height: 500px) {
+		#tetris {
+			--height: 100dvh;
+		}
+	}
 }
