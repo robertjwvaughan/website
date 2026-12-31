@@ -1,43 +1,89 @@
-/*
-	Author: Robert Vaughan
-	Desc: Tetris rules, with no drawing code. Ported from my Processing version.
+const BOARD_WIDTH = 10;
+const BOARD_HEIGHT = 20;
 
-	Every piece is a tree of squares. The first square is the pivot, and each
-	other square hangs off a parent in one direction (L, U, R or D). Rotating
-	turns every direction clockwise, so no rotation is hard-coded per piece.
-*/
+const LANDING_POINTS = 10;
+const LINE_POINTS = [0, 100, 300, 500, 800];
+const STARTING_MULTIPLIER = 1.25;
+const MULTIPLIER_INCREASE = 0.25;
+const LINES_FOR_MULTIPLIER = 4;
 
-const BOARDLENGTH = 20;
-const BOARDWIDTH = 10;
+const LINES_PER_LEVEL = 10;
+const SLOWEST_DROP_INTERVAL = 500;
+const FASTEST_DROP_INTERVAL = 100;
+const INTERVAL_DECREASE_PER_LEVEL = 40;
 
-const OFFSETS = { L: [-1, 0], U: [0, -1], R: [1, 0], D: [0, 1] };
-const CLOCKWISE = { L: "U", U: "R", R: "D", D: "L" };
-
-// start: where the pivot appears, as [x, y]
-// links: [index of parent square, direction from parent]. Parents come first.
-const SHAPES = {
-	S: { start: [4, 1], links: [[0, "U"], [0, "L"], [1, "R"]] },
-	J: { start: [4, 0], links: [[0, "L"], [0, "R"], [2, "D"]] },
-	I: { start: [4, 0], links: [[0, "L"], [0, "R"], [2, "R"]] },
-	Z: { start: [4, 1], links: [[0, "U"], [0, "R"], [1, "L"]] },
-	L: { start: [4, 0], links: [[0, "L"], [0, "R"], [1, "D"]] },
-	T: { start: [4, 0], links: [[0, "L"], [0, "R"], [0, "D"]] },
-	O: { start: [4, 0], links: [[0, "R"], [0, "D"], [2, "R"]], fixed: true }
+const STEPS = {
+	left: { x: -1, y: 0 },
+	up: { x: 0, y: -1 },
+	right: { x: 1, y: 0 },
+	down: { x: 0, y: 1 }
 };
 
-const LINE_POINTS = [0, 100, 300, 500, 800];
+const CLOCKWISE = { left: "up", up: "right", right: "down", down: "left" };
 
-// Walks the tree from the pivot and returns the [x, y] of all four squares
-function squaresOf(piece) {
-	const squares = [[piece.x, piece.y]];
+const SHAPES = {
+	S: { canRotate: true, pivot: { x: 4, y: 1 }, pathsFromPivot: [["up"], ["left"], ["up", "right"]] },
+	J: { canRotate: true, pivot: { x: 4, y: 0 }, pathsFromPivot: [["left"], ["right"], ["right", "down"]] },
+	I: { canRotate: true, pivot: { x: 4, y: 0 }, pathsFromPivot: [["left"], ["right"], ["right", "right"]] },
+	Z: { canRotate: true, pivot: { x: 4, y: 1 }, pathsFromPivot: [["up"], ["right"], ["up", "left"]] },
+	L: { canRotate: true, pivot: { x: 4, y: 0 }, pathsFromPivot: [["left"], ["right"], ["left", "down"]] },
+	T: { canRotate: true, pivot: { x: 4, y: 0 }, pathsFromPivot: [["left"], ["right"], ["down"]] },
+	O: { canRotate: false, pivot: { x: 4, y: 0 }, pathsFromPivot: [["right"], ["down"], ["down", "right"]] }
+};
 
-	for (const [parent, direction] of piece.links) {
-		const [x, y] = squares[parent];
-		const [dx, dy] = OFFSETS[direction];
-		squares.push([x + dx, y + dy]);
+function createPiece(name) {
+	return { name, ...SHAPES[name] };
+}
+
+function createEmptyRows(count) {
+	return Array.from({ length: count }, () => Array(BOARD_WIDTH).fill(false));
+}
+
+function addPositions(first, second) {
+	return { x: first.x + second.x, y: first.y + second.y };
+}
+
+function getSquares(piece) {
+	const otherSquares = piece.pathsFromPivot.map(path =>
+		path.reduce((position, direction) => addPositions(position, STEPS[direction]), piece.pivot));
+
+	return [piece.pivot, ...otherSquares];
+}
+
+function shiftPiece(piece, distance) {
+	return { ...piece, pivot: addPositions(piece.pivot, distance) };
+}
+
+function turnClockwise(piece) {
+	const pathsFromPivot = piece.pathsFromPivot.map(path =>
+		path.map(direction => CLOCKWISE[direction]));
+
+	return { ...piece, pathsFromPivot };
+}
+
+function getDistanceBackInside(positions, size) {
+	const lowest = Math.min(...positions);
+	const highest = Math.max(...positions);
+	const lastPosition = size - 1;
+
+	if (lowest < 0) {
+		return -lowest;
 	}
 
-	return squares;
+	if (highest > lastPosition) {
+		return lastPosition - highest;
+	}
+
+	return 0;
+}
+
+function pushInsideBoard(piece) {
+	const squares = getSquares(piece);
+
+	return shiftPiece(piece, {
+		x: getDistanceBackInside(squares.map(square => square.x), BOARD_WIDTH),
+		y: getDistanceBackInside(squares.map(square => square.y), BOARD_HEIGHT)
+	});
 }
 
 class TetrisGame {
@@ -47,47 +93,77 @@ class TetrisGame {
 	}
 
 	restart() {
-		// Each cell is true when a landed square fills it
-		this.board = Array.from({ length: BOARDLENGTH }, () => Array(BOARDWIDTH).fill(false));
-		// The last lines cleared, for the page to animate: { rows, board before clearing }
-		this.cleared = null;
+		this.board = createEmptyRows(BOARD_HEIGHT);
+		this.lastClear = null;
 		this.score = 0;
-		this.multiplier = 1.25;
+		this.multiplier = STARTING_MULTIPLIER;
 		this.lines = 0;
-		this.over = false;
+		this.isOver = false;
 		this.piece = null;
-		this.spawn();
+		this.addNextPiece();
 	}
 
 	get level() {
-		return Math.floor(this.lines / 10) + 1;
+		return Math.floor(this.lines / LINES_PER_LEVEL) + 1;
 	}
 
-	// Milliseconds between automatic drops
-	get delay() {
-		return Math.max(100, 500 - (this.level - 1) * 40);
+	get dropInterval() {
+		const interval = SLOWEST_DROP_INTERVAL - (this.level - 1) * INTERVAL_DECREASE_PER_LEVEL;
+		return Math.max(FASTEST_DROP_INTERVAL, interval);
 	}
 
-	// Picks any shape except the one just played
-	spawn() {
-		const previous = this.piece && this.piece.name;
-		const names = Object.keys(SHAPES).filter(name => name !== previous);
-		const name = names[Math.floor(this.random() * names.length)];
-		const { start, links, fixed } = SHAPES[name];
-
-		this.piece = { name, links, fixed, x: start[0], y: start[1] };
-		this.over = !this.fits(this.piece);
+	moveLeft() {
+		return this.tryToPlace(shiftPiece(this.piece, STEPS.left));
 	}
 
-	// The one collision rule: every square must be on the board and on a free cell
-	fits(piece) {
-		return squaresOf(piece).every(([x, y]) =>
-			x >= 0 && x < BOARDWIDTH && y >= 0 && y < BOARDLENGTH && !this.board[y][x]);
+	moveRight() {
+		return this.tryToPlace(shiftPiece(this.piece, STEPS.right));
 	}
 
-	// Moves to the new position only if it is allowed
-	attempt(piece) {
-		if (this.over || !this.fits(piece)) {
+	moveDown() {
+		if (this.isOver) {
+			return false;
+		}
+
+		const hasMoved = this.tryToPlace(shiftPiece(this.piece, STEPS.down));
+
+		if (!hasMoved) {
+			this.landPiece();
+		}
+
+		return hasMoved;
+	}
+
+	drop() {
+		let isFalling = true;
+
+		while (isFalling) {
+			isFalling = this.moveDown();
+		}
+	}
+
+	rotate() {
+		if (!this.piece.canRotate) {
+			return false;
+		}
+
+		return this.tryToPlace(pushInsideBoard(turnClockwise(this.piece)));
+	}
+
+	isFilled(x, y) {
+		const isPartOfPiece = getSquares(this.piece).some(square => square.x === x && square.y === y);
+		return isPartOfPiece || this.board[y][x];
+	}
+
+	canPlace(piece) {
+		return getSquares(piece).every(({ x, y }) => {
+			const isInsideBoard = x >= 0 && x < BOARD_WIDTH && y >= 0 && y < BOARD_HEIGHT;
+			return isInsideBoard && !this.board[y][x];
+		});
+	}
+
+	tryToPlace(piece) {
+		if (this.isOver || !this.canPlace(piece)) {
 			return false;
 		}
 
@@ -95,80 +171,49 @@ class TetrisGame {
 		return true;
 	}
 
-	move(dx) {
-		return this.attempt({ ...this.piece, x: this.piece.x + dx });
+	addNextPiece() {
+		const previousName = this.piece?.name;
+		const names = Object.keys(SHAPES).filter(name => name !== previousName);
+		const randomIndex = Math.floor(this.random() * names.length);
+
+		this.piece = createPiece(names[randomIndex]);
+		this.isOver = !this.canPlace(this.piece);
 	}
 
-	rotate() {
-		if (this.piece.fixed) {
-			return false;
-		}
-
-		const turned = {
-			...this.piece,
-			links: this.piece.links.map(([parent, direction]) => [parent, CLOCKWISE[direction]])
-		};
-
-		// Push the piece back inside if turning took it over an edge
-		const squares = squaresOf(turned);
-		const xs = squares.map(([x]) => x);
-		const ys = squares.map(([, y]) => y);
-		turned.x += Math.max(0, -Math.min(...xs)) - Math.max(0, Math.max(...xs) - (BOARDWIDTH - 1));
-		turned.y += Math.max(0, -Math.min(...ys)) - Math.max(0, Math.max(...ys) - (BOARDLENGTH - 1));
-
-		return this.attempt(turned);
-	}
-
-	// Moves down one row, or locks the piece if it has landed
-	down() {
-		if (this.over) {
-			return false;
-		}
-
-		if (this.attempt({ ...this.piece, y: this.piece.y + 1 })) {
-			return true;
-		}
-
-		this.lock();
-		return false;
-	}
-
-	drop() {
-		while (this.down());
-	}
-
-	lock() {
-		for (const [x, y] of squaresOf(this.piece)) {
+	landPiece() {
+		getSquares(this.piece).forEach(({ x, y }) => {
 			this.board[y][x] = true;
-		}
+		});
 
-		const remaining = this.board.filter(row => row.includes(false));
-		const cleared = BOARDLENGTH - remaining.length;
-		const empty = Array.from({ length: cleared }, () => Array(BOARDWIDTH).fill(false));
-
-		if (cleared > 0) {
-			const rows = [...this.board.keys()].filter(y => !this.board[y].includes(false));
-			this.cleared = { rows, board: this.board };
-		}
-
-		this.board = [...empty, ...remaining];
-		this.score += Math.floor((10 + LINE_POINTS[cleared]) * this.multiplier);
-		this.lines += cleared;
-
-		if (cleared === 4) {
-			this.multiplier += 0.25;
-		}
-
-		this.spawn();
+		const clearedCount = this.clearFullRows();
+		this.updateScore(clearedCount);
+		this.addNextPiece();
 	}
 
-	// Whether a position is filled, including by the falling piece
-	filledAt(x, y) {
-		return this.board[y][x] || squaresOf(this.piece).some(([px, py]) => px === x && py === y);
+	clearFullRows() {
+		const isFull = row => row.every(Boolean);
+		const remainingRows = this.board.filter(row => !isFull(row));
+		const clearedCount = BOARD_HEIGHT - remainingRows.length;
+
+		if (clearedCount > 0) {
+			this.lastClear = { boardBefore: this.board, isRowCleared: this.board.map(isFull) };
+			this.board = [...createEmptyRows(clearedCount), ...remainingRows];
+		}
+
+		return clearedCount;
+	}
+
+	updateScore(clearedCount) {
+		const points = LANDING_POINTS + LINE_POINTS[clearedCount];
+		this.score += Math.floor(points * this.multiplier);
+		this.lines += clearedCount;
+
+		if (clearedCount === LINES_FOR_MULTIPLIER) {
+			this.multiplier += MULTIPLIER_INCREASE;
+		}
 	}
 }
 
-// Lets the tests load this file in Node. Browsers skip it.
 if (typeof module !== "undefined") {
-	module.exports = { TetrisGame, SHAPES, squaresOf, BOARDLENGTH, BOARDWIDTH };
+	module.exports = { TetrisGame, SHAPES, createPiece, getSquares, BOARD_WIDTH, BOARD_HEIGHT };
 }

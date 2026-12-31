@@ -74,8 +74,6 @@ div.icons-container {
 	margin-bottom: 10px;
 
 	animation-duration: 2s;
-
-	/*border: 1px solid #FFFFFF;*/
 }
 
 div.icon-container {
@@ -88,8 +86,6 @@ div.icon-container {
 	margin-bottom: 10px;
 
 	border-radius: 10%;
-
-	/*border: 1px solid #FFFFFF;*/
 }
 
 .icon-container:hover {
@@ -109,11 +105,6 @@ div.icon-container {
 .btn-container {
 	width: 100%;
 
-	/*opacity: 0;
-	transition: opacity 1s; 
-
-	border: 1px solid #FFFFFF;*/
-	/*Delays animation for buttons*/
 	animation-delay: 1s;
 }
 
@@ -152,7 +143,6 @@ button.default-btn {
 }
 
 .about-text {
-	/*Alignment looks off at 100%*/
 	width: 99.5%;
 	height: 100%;
 
@@ -219,8 +209,6 @@ button.default-btn {
 	animation-fill-mode: forwards;
 }
 
-/*Tetris CSS*/
-
 #tetris {
 	width: 50vmax;
 	height: 95vmin;
@@ -266,12 +254,7 @@ button.default-btn {
 	justify-content: space-between;
 }
 
-.tetris-column {
-	/*background-color: #000000;*/
-}
-
 #tetris-board {
-	/*The board is twice as tall as it is wide, so this keeps it on screen*/
 	width: min(45%, 40vmin);
 	align-self: flex-start;
 	position: relative;
@@ -303,24 +286,22 @@ button.default-btn {
 	grid-template-rows: auto 72px 72px;
 	grid-template-areas:
 		"actions actions actions"
-		"a d w"
-		"s s space";
+		"left right rotate"
+		"down down drop";
 	gap: 8px;
 }
 
-#w-key { grid-area: w; }
-#a-key { grid-area: a; }
-#s-key { grid-area: s; }
-#d-key { grid-area: d; }
-#spacebar-key { grid-area: space; }
+#rotate-key { grid-area: rotate; }
+#left-key { grid-area: left; }
+#down-key { grid-area: down; }
+#right-key { grid-area: right; }
+#drop-key { grid-area: drop; }
 
-/*The rows only group the keys in the HTML. The grid places them.*/
 .control-row {
 	display: contents;
 }
 
 .tetris-key {
-	/*Stops double tap zoom and text selection on phones*/
 	touch-action: none;
 	user-select: none;
 	-webkit-user-select: none;
@@ -339,11 +320,15 @@ button.default-btn {
 	text-align: center;
 }
 
-#spacebar-key {
+.tetris-key.pressed {
+	background-color: #FFFFFF;
+	color: #000000;
+}
+
+#drop-key {
 	font-size: 18px;
 }
 
-/*Shows which keyboard key does the same thing*/
 .key-letter {
 	position: absolute;
 	top: 6px;
@@ -353,7 +338,7 @@ button.default-btn {
 	opacity: 0.6;
 }
 
-#tetris-svg {
+#tetris-cells {
 	display: flex;
 	flex-wrap: wrap;
 }
@@ -372,8 +357,6 @@ button.default-btn {
 	background-color: #FFFFFF;
 }
 
-/*Cleared lines shrink away from the middle outwards. Keep the total time
-  (duration plus longest delay) under CLEARTIME in main.js*/
 .tetris-cell.clearing {
 	animation: clearCell 0.28s ease-in both;
 }
@@ -439,7 +422,6 @@ button.default-btn {
 	opacity: 0.4;
 }
 
-/*Touch screens keep the hover style after a tap, so switch it off there*/
 @media (hover: none) {
 	.default-btn:hover {
 		background-color: black;
@@ -452,8 +434,6 @@ button.default-btn {
 	}
 }
 
-/*Phones: one grid holds everything, with movement under the left thumb
-  and rotate and drop under the right*/
 @media (orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
 	button.default-btn {
 		min-height: 44px;
@@ -506,7 +486,6 @@ button.default-btn {
 	#tetris-home-btn { grid-area: home; }
 }
 
-/*Upright: score and buttons beside the board, keys below*/
 @media (orientation: portrait) and (max-width: 900px) {
 	#about {
 		width: 92vw;
@@ -532,8 +511,8 @@ button.default-btn {
 			"score board board board board ."
 			"score board board board board pause"
 			"score board board board board reset"
-			"a     a     d     w     w     w"
-			"s     s     s     space space space";
+			"left left right rotate rotate rotate"
+			"down down down drop drop drop";
 	}
 
 	#tetris-score span {
@@ -543,13 +522,21 @@ button.default-btn {
 	}
 
 	#tetris-board {
-		/*As wide as the space between the side columns, or as tall as the space above the keys*/
 		width: min(var(--width) - 136px, (var(--height) - 40px - 2 * var(--key)) / 2);
 	}
 }
 
-/*Sideways: board in the middle, keys on either side*/
 @media (orientation: landscape) and (max-height: 500px) {
+	#about {
+		width: 92vw;
+		height: calc(100vh - 120px);
+		min-height: 0;
+	}
+
+	.about-text {
+		font-size: 16px;
+	}
+
 	#tetris {
 		--height: 100vh;
 		--board: calc((var(--height) - 16px) / 2);
@@ -561,8 +548,8 @@ button.default-btn {
 		grid-template-rows: auto 1fr 1fr;
 		grid-template-areas:
 			"score score board pause reset home"
-			"a     d     board w     w     w"
-			"s     s     board space space space";
+			"left right board rotate rotate rotate"
+			"down down board drop drop drop";
 		column-gap: 10px;
 	}
 
@@ -577,7 +564,6 @@ button.default-btn {
 	}
 }
 
-/*Phone browsers' address bars change the height, which dvh follows*/
 @supports (height: 100dvh) {
 	@media (orientation: portrait) and (max-width: 900px) {
 		#tetris {
